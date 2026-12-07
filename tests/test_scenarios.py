@@ -61,6 +61,17 @@ class ScenarioTests(unittest.TestCase):
         self.assertEqual(w.cl.state(TASK), "completed")
         self.assertEqual(w.deployment.effect_count(OP), 1)
 
+    def test_lease_expiry_after_approval_does_not_redispatch_the_task(self):
+        w = World(quiet)
+        w.start_task()
+        w.cl.consume()  # The rollback is accepted but hasn't run yet.
+        w.clock.advance(w.cl.lease_seconds + 1)
+        self.assertEqual(w.cl.check_leases(), [])
+        w.pump()
+        self.assertEqual(w.cl.state(TASK), "completed")
+        self.assertEqual(w.deployment.effect_count(OP), 1)
+        self.assertNotIn(TASK, w.approval.pending)
+
 
 def fail_once(fn, before):
     """Make the first call fail, either before fn runs or after it returns."""
