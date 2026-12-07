@@ -6,6 +6,7 @@ the task ID (task-417).
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 
 from temporalio import workflow
@@ -65,7 +66,7 @@ class RemediationWorkflow:
                 get_rollback_status, operation_id, start_to_close_timeout=timedelta(seconds=30), retry_policy=RETRY,
             )
             if status not in ("completed", "failed"):
-                await workflow.sleep(timedelta(seconds=2))
+                await asyncio.sleep(2)  # A durable timer inside a Temporal workflow.
         self._state = status
         effects = await workflow.execute_activity(
             count_effects, operation_id, start_to_close_timeout=timedelta(seconds=30),
