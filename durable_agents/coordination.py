@@ -166,6 +166,12 @@ class CoordinationLayer:
     def propose_rollback(self, task_id, harness_id, params):
         self._check_lease(task_id, harness_id)
         self._update_record(task_id, proposal=params)
+        # The harness's part ends here. From now on the coordination layer owns the task,
+        # so there's no lease left to expire and redispatch it while the rollback runs.
+        with self.conn:
+            self.conn.execute(
+                "UPDATE tasks SET lease_owner = NULL, lease_expires = NULL WHERE task_id = ?", (task_id,)
+            )
         self._transition(task_id, "input-required", "waiting for approval")
         self.approval.request_approval(task_id, params, causation_id=f"cmd-approval-{task_id}")
         self.say("   RequestApproval accepted by the approval system")
