@@ -166,6 +166,12 @@ class CoordinationLayer:
     def propose_rollback(self, task_id, harness_id, params):
         self._check_lease(task_id, harness_id)
         self._update_record(task_id, proposal=params)
+        # The harness's part ends here. From now on the coordination layer owns the task,
+        # so there's no lease left to expire and redispatch it while the rollback runs.
+        with self.conn:
+            self.conn.execute(
+                "UPDATE tasks SET lease_owner = NULL, lease_expires = NULL WHERE task_id = ?", (task_id,)
+            )
         self._transition(task_id, "input-required", "waiting for approval")
         self.approval.request_approval(task_id, params, causation_id=f"cmd-approval-{task_id}")
         self.say("   RequestApproval accepted by the approval system")
@@ -234,17 +240,21 @@ class CoordinationLayer:
             self.ignored_events += 1
             self.say(f"   duplicate {name} ({event['id']}) ignored")
             return
-        with self.conn:
-            self.conn.execute("INSERT INTO processed_events VALUES (?)", (event["id"],))
         self.say(f"   event {name} ({event['id']})")
 
+        # Mark the event processed only after applying it. If applying fails, the broker
+        # redelivers it, so each handler must be safe to run again for the same event.
         if name == "ApprovalGranted":
             task_id = event["taskid"]
-            self._transition(task_id, "working", f"approved by {event['data']['approver']}")
+            if self.state(task_id) == "input-required":
+                self._transition(task_id, "working", f"approved by {event['data']['approver']}")
             self.issue_rollback(task_id, operation_id="rollback-781")
         elif name.startswith("Rollback"):
             status = name[len("Rollback"):].lower()
             self._apply_op_status(event["taskid"], event["operationid"], status, event["sequence"])
+
+        with self.conn:
+            self.conn.execute("INSERT INTO processed_events VALUES (?)", (event["id"],))
 
     def _apply_op_status(self, task_id, operation_id, status, sequence):
         op = self.conn.execute("SELECT * FROM operations WHERE operation_id = ?", (operation_id,)).fetchone()
