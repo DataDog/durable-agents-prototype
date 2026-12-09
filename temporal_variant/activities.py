@@ -69,9 +69,7 @@ async def request_rollback(req: RollbackRequest) -> dict:
 @activity.defn
 async def get_rollback_status(operation_id: str) -> str:
     """State query against the authoritative owner of the rollback."""
-    service = _service()
-    service.run_pending()  # Stand-in for the deployment service doing its own work.
-    status = (service.get_operation(operation_id) or {"status": "unknown"})["status"]
+    status = (_service().get_operation(operation_id) or {"status": "unknown"})["status"]
     print(f"   state query {operation_id}: {status}")
     return status
 
