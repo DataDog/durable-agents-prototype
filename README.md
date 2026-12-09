@@ -74,4 +74,14 @@ pip install ddtrace
 DD_SERVICE=durable-agents-demo DD_PATCH_MODULES=sqlite3:false ddtrace-run python3 -m durable_agents lost-reply
 ```
 
-This requires a running Datadog Agent and isn't covered by the tests.
+To see the harness's work in [Agent Observability](https://docs.datadoghq.com/llm_observability/), also turn on LLM Observability. Each harness run appears as an agent span, and each tool call as a tool span with its input, output, and `taskid`:
+
+```bash
+DD_SERVICE=durable-agents-demo DD_PATCH_MODULES=sqlite3:false \
+  DD_LLMOBS_ENABLED=1 DD_LLMOBS_ML_APP=durable-agents-demo \
+  ddtrace-run python3 -m durable_agents harness-crash
+```
+
+In the `harness-crash` trace, both harnesses appear, but the tool calls appear only once, because the second harness resumes from the stored report.
+
+Both commands send data through a running Datadog Agent. They were checked against a local stand-in for the Agent, not a real Datadog org. On Python 3.9, ddtrace may print a `TypeError` traceback from its symbol database at startup. It comes from a Python 3.9 bug, doesn't affect the demo or its traces, and doesn't appear on Python 3.10 or later.
