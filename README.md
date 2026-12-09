@@ -67,11 +67,11 @@ Temporal retries activities on its own, so the operation ID matters even more he
 
 ## Trace it with Datadog
 
-If you install `ddtrace` and run the core demo under `ddtrace-run`, the coordination layer, harness, and deployment service emit spans tagged with `taskid` and `operationid`:
+If you install `ddtrace` and run the core demo under `ddtrace-run`, the coordination layer, harness, and deployment service emit spans tagged with `taskid` and `operationid`. `DD_PATCH_MODULES=sqlite3:false` turns off ddtrace's automatic SQLite spans, which would otherwise bury the demo's own spans:
 
 ```bash
 pip install ddtrace
-DD_SERVICE=durable-agents-demo ddtrace-run python3 -m durable_agents lost-reply
+DD_SERVICE=durable-agents-demo DD_PATCH_MODULES=sqlite3:false ddtrace-run python3 -m durable_agents lost-reply
 ```
 
 This requires a running Datadog Agent and isn't covered by the tests.

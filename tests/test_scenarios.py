@@ -1,7 +1,7 @@
 import unittest
 
 from durable_agents.coordination import InvalidTransition
-from durable_agents.scenarios import SCENARIOS, TASK, World
+from durable_agents.scenarios import OP, SCENARIOS, TASK, World
 
 
 def quiet(*_args, **_kwargs):
@@ -38,6 +38,56 @@ class ScenarioTests(unittest.TestCase):
         w.cl.create_task(TASK, {"summary": "test"})
         with self.assertRaises(InvalidTransition):
             w.cl._transition(TASK, "completed")
+
+    def test_approval_redelivered_after_failing_before_the_command_is_sent(self):
+        w = World(quiet)
+        w.start_task()
+        w.cl.issue_rollback = fail_once(w.cl.issue_rollback, before=True)
+        with self.assertRaises(RuntimeError):
+            w.cl.consume()
+        w.cl.consume()
+        w.pump()
+        self.assertEqual(w.cl.state(TASK), "completed")
+        self.assertEqual(w.deployment.effect_count(OP), 1)
+
+    def test_approval_redelivered_after_failing_once_the_command_was_sent(self):
+        w = World(quiet)
+        w.start_task()
+        w.cl.issue_rollback = fail_once(w.cl.issue_rollback, before=False)
+        with self.assertRaises(RuntimeError):
+            w.cl.consume()
+        w.cl.consume()
+        w.pump()
+        self.assertEqual(w.cl.state(TASK), "completed")
+        self.assertEqual(w.deployment.effect_count(OP), 1)
+
+    def test_lease_expiry_after_approval_does_not_redispatch_the_task(self):
+        w = World(quiet)
+        w.start_task()
+        w.cl.consume()  # The rollback is accepted but hasn't run yet.
+        w.clock.advance(w.cl.lease_seconds + 1)
+        self.assertEqual(w.cl.check_leases(), [])
+        w.pump()
+        self.assertEqual(w.cl.state(TASK), "completed")
+        self.assertEqual(w.deployment.effect_count(OP), 1)
+        self.assertNotIn(TASK, w.approval.pending)
+
+
+def fail_once(fn, before):
+    """Make the first call fail, either before fn runs or after it returns."""
+    calls = []
+
+    def wrapper(*args, **kwargs):
+        calls.append(1)
+        first = len(calls) == 1
+        if first and before:
+            raise RuntimeError("process stopped before the command was sent")
+        result = fn(*args, **kwargs)
+        if first:
+            raise RuntimeError("process stopped after the command was sent")
+        return result
+
+    return wrapper
 
 
 if __name__ == "__main__":
