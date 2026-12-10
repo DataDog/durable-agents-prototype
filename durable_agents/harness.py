@@ -1,3 +1,5 @@
+# Unless explicitly stated otherwise all files in this repository are licensed under the Apache-2.0 License.
+# This product includes software developed at Datadog (https://www.datadoghq.com/) Copyright 2026-Present Datadog, Inc.
 """The agent harness: runs the model and tool calls for a task.
 
 The model is a deterministic stub, so the demo runs without API keys. Swap in a real

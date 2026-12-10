@@ -70,7 +70,7 @@ Temporal retries activities on its own, so the operation ID matters even more he
 If you install `ddtrace` and run the core demo under `ddtrace-run`, the coordination layer, harness, and deployment service emit spans tagged with `taskid` and `operationid`. `DD_PATCH_MODULES=sqlite3:false` turns off ddtrace's automatic SQLite spans, which would otherwise bury the demo's own spans:
 
 ```bash
-pip install ddtrace
+pip install -r requirements-tracing.txt
 DD_SERVICE=durable-agents-demo DD_PATCH_MODULES=sqlite3:false ddtrace-run python3 -m durable_agents lost-reply
 ```
 
@@ -85,3 +85,7 @@ DD_SERVICE=durable-agents-demo DD_PATCH_MODULES=sqlite3:false \
 In the `harness-crash` trace, both harnesses appear, but the tool calls appear only once, because the second harness resumes from the stored report.
 
 Both commands send data through a running Datadog Agent. They were checked against a local stand-in for the Agent, not a real Datadog org. On Python 3.9, ddtrace may print a `TypeError` traceback from its symbol database at startup. It comes from a Python 3.9 bug, doesn't affect the demo or its traces, and doesn't appear on Python 3.10 or later.
+
+## License
+
+This project is licensed under the [Apache-2.0 License](LICENSE). Third-party dependencies and their licenses are listed in [LICENSE-3rdparty.csv](LICENSE-3rdparty.csv). To report a security issue, see [SECURITY.md](SECURITY.md).
