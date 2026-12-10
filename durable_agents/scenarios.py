@@ -1,3 +1,5 @@
+# Unless explicitly stated otherwise all files in this repository are licensed under the Apache-2.0 License.
+# This product includes software developed at Datadog (https://www.datadoghq.com/) Copyright 2026-Present Datadog, Inc.
 """Failure scenarios from the post. Each one ends by checking the deployment service's
 effect ledger, the record of rollbacks it actually performed."""
 from __future__ import annotations

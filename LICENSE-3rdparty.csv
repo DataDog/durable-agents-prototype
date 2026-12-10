@@ -1,0 +1,15 @@
+Component,Origin,License,Copyright
+bytecode,https://pypi.org/project/bytecode/,MIT,Victor Stinner
+ddtrace,https://pypi.org/project/ddtrace/,BSD-3-Clause OR Apache-2.0,"Datadog, Inc."
+envier,https://pypi.org/project/envier/,MIT,Datadog
+importlib_metadata,https://pypi.org/project/importlib_metadata/,Apache-2.0,Jason R. Coombs
+opentelemetry-api,https://pypi.org/project/opentelemetry-api/,Apache-2.0,OpenTelemetry Authors
+protobuf,https://pypi.org/project/protobuf/,BSD-3-Clause,protobuf@googlegroups.com
+python-dateutil,https://pypi.org/project/python-dateutil/,Apache-2.0 OR BSD-3-Clause,Gustavo Niemeyer
+six,https://pypi.org/project/six/,MIT,Benjamin Peterson
+temporalio,https://pypi.org/project/temporalio/,MIT,Temporal Technologies Inc
+types-protobuf,https://pypi.org/project/types-protobuf/,Apache-2.0,See project
+typing_extensions,https://pypi.org/project/typing_extensions/,PSF-2.0,"Guido van Rossum, Jukka Lehtosalo, Łukasz Langa, Michael Lee"
+wrapt,https://pypi.org/project/wrapt/,BSD-2-Clause,Graham Dumpleton
+xmltodict,https://pypi.org/project/xmltodict/,MIT,Martin Blech
+zipp,https://pypi.org/project/zipp/,MIT,Jason R. Coombs
