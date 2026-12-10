@@ -24,3 +24,6 @@ jobs:
         with:
           languages: python
       - uses: github/codeql-action/analyze@df409f7d9260372bd5f19e5b04e83cb3c43714ae # v3.27.9
+        with:
+          # Code scanning results can be uploaded once the repository is public.
+          upload: ${{ github.event.repository.visibility == 'public' && 'always' || 'never' }}
