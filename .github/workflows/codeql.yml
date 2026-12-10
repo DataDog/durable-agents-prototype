@@ -4,7 +4,7 @@ name: CodeQL
 
 on:
   push:
-    branches: [main]
+    branches: [main, mq-working-branch-main-*]  # The merge queue tests merge commits on these branches
   pull_request:
   schedule:
     - cron: "0 6 * * 1"
