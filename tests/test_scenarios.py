@@ -1,6 +1,8 @@
 import unittest
 
 from durable_agents.coordination import InvalidTransition
+from durable_agents.deployment_service import ReplyLost
+from durable_agents.events import new_event
 from durable_agents.scenarios import OP, SCENARIOS, TASK, World
 
 
@@ -71,6 +73,53 @@ class ScenarioTests(unittest.TestCase):
         self.assertEqual(w.cl.state(TASK), "completed")
         self.assertEqual(w.deployment.effect_count(OP), 1)
         self.assertNotIn(TASK, w.approval.pending)
+
+
+    def test_retry_survives_a_second_lost_reply(self):
+        w = World(quiet)
+        w.start_task()
+        w.deployment.drop_next_reply = True
+        w.cl.consume()
+        w.deployment.drop_next_reply = True
+        w.cl.retry_unknown(TASK)  # The retry's reply is lost too.
+        self.assertEqual(w.cl.state(TASK), "outcome-unknown")
+        w.cl.retry_unknown(TASK)
+        w.pump()
+        self.assertEqual(w.cl.state(TASK), "completed")
+        self.assertEqual(w.deployment.effect_count(OP), 1)
+
+    def test_event_for_an_unknown_operation_is_ignored(self):
+        w = World(quiet)
+        w.start_task()
+        event = new_event("com.example.rollback.completed.v1", "deployment-service", "deployment/prod-checkout",
+                          TASK, "rollback-999", "cmd-999", {}, sequence=3)
+        w.cl.handle_event(event)
+        self.assertEqual(w.cl.ignored_events, 1)
+        self.assertEqual(w.cl.state(TASK), "input-required")
+
+    def test_reconcile_resends_an_operation_the_service_never_received(self):
+        w = World(quiet)
+        w.start_task()
+        w.deployment.request_rollback = lose_first_request(w.deployment.request_rollback)
+        w.cl.consume()  # The request never reaches the service.
+        self.assertEqual(w.cl.state(TASK), "outcome-unknown")
+        w.cl.reconcile(TASK)
+        w.pump()
+        self.assertEqual(w.cl.state(TASK), "completed")
+        self.assertEqual(w.deployment.effect_count(OP), 1)
+
+
+def lose_first_request(fn):
+    """Make the first request disappear before it reaches the service."""
+    calls = []
+
+    def wrapper(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise ReplyLost("the request was lost before it reached the service")
+        return fn(*args, **kwargs)
+
+    return wrapper
 
 
 def fail_once(fn, before):
