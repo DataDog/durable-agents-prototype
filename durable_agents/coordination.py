@@ -196,7 +196,8 @@ class CoordinationLayer:
             except ReplyLost as exc:
                 self.say(f"   x  {exc}")
                 self._set_op(operation_id, "unknown")
-                self._transition(task_id, "outcome-unknown", "no reply, so success and failure are both possible")
+                if self.state(task_id) != "outcome-unknown":  # A retry's reply can be lost too.
+                    self._transition(task_id, "outcome-unknown", "no reply, so success and failure are both possible")
                 return None
         self.say(f"   <- reply: {reply}")
         if reply["status"] == "rejected":
@@ -220,7 +221,13 @@ class CoordinationLayer:
             result = self.deployment.get_operation(op["operation_id"])
             self.say(f"   state query {op['operation_id']}: {result}")
             if result is None:
-                continue  # The service never received it, so it's safe to send.
+                # The service has no record yet, but the request could still be in flight. Resending is
+                # safe because it carries the same operation ID, so the service won't run it twice.
+                self.say(f"   the service has no record of {op['operation_id']}, so it's resent with the same operation ID")
+                reply = self._send_rollback(task_id, op["operation_id"], json.loads(op["params"]))
+                if reply and reply["status"] in ("accepted", "existing") and self.state(task_id) == "outcome-unknown":
+                    self._transition(task_id, "working", "the service accepted the rollback")
+                continue
             self._apply_op_status(task_id, op["operation_id"], result["status"], result["sequence"])
 
     # --- Events -----------------------------------------------------------------
@@ -258,6 +265,10 @@ class CoordinationLayer:
 
     def _apply_op_status(self, task_id, operation_id, status, sequence):
         op = self.conn.execute("SELECT * FROM operations WHERE operation_id = ?", (operation_id,)).fetchone()
+        if op is None:
+            self.ignored_events += 1
+            self.say(f"   update for unknown operation {operation_id} ignored")
+            return
         # Reject transitions that no longer apply, such as a late RollbackStarted.
         if sequence <= op["last_sequence"]:
             self.ignored_events += 1

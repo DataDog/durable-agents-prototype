@@ -5,7 +5,7 @@ model call in `_decide` to see the same patterns with an LLM.
 """
 from __future__ import annotations
 
-from .observability import span
+from .observability import agent_span, record_output, tool_span
 
 
 class HarnessCrashed(Exception):
@@ -19,15 +19,21 @@ class Tools:
         self.say = say
         self.calls = []
 
-    def query_logs(self, service):
+    def query_logs(self, service, task_id=None):
         self.calls.append(("query_logs", service))
         self.say(f"   tool call: query_logs({service})")
-        return {"errors": 1842, "top_error": "upstream 503 from payments-client v183"}
+        with tool_span("query_logs", input_data={"service": service}, taskid=task_id) as s:
+            result = {"errors": 1842, "top_error": "upstream 503 from payments-client v183"}
+            record_output(s, result)
+        return result
 
-    def deploy_history(self, service):
+    def deploy_history(self, service, task_id=None):
         self.calls.append(("deploy_history", service))
         self.say(f"   tool call: deploy_history({service})")
-        return {"current": "v183", "previous": "v182", "deployed_minutes_ago": 12}
+        with tool_span("deploy_history", input_data={"service": service}, taskid=task_id) as s:
+            result = {"current": "v183", "previous": "v182", "deployed_minutes_ago": 12}
+            record_output(s, result)
+        return result
 
 
 class AgentHarness:
@@ -36,16 +42,19 @@ class AgentHarness:
         self.crash_after_report = crash_after_report
 
     def run(self, task_id):
+        with agent_span("remediation-agent", taskid=task_id, harness=self.id):
+            self._run(task_id)
+
+    def _run(self, task_id):
         task = self.cl.start(task_id, self.id)
         if "investigation_report" in task["record"]["artifacts"]:
             self.say(f"   {self.id} found the stored investigation report, so it skips the investigation")
         else:
-            with span("harness.investigate", taskid=task_id):
-                logs = self.tools.query_logs("checkout")
-                history = self.tools.deploy_history("checkout")
-                self.cl.heartbeat(task_id, self.id)
-                report = f"5xx spike began after {history['current']}; {logs['top_error']}"
-                self.cl.record_artifact(task_id, self.id, "investigation_report", report)
+            logs = self.tools.query_logs("checkout", task_id=task_id)
+            history = self.tools.deploy_history("checkout", task_id=task_id)
+            self.cl.heartbeat(task_id, self.id)
+            report = f"5xx spike began after {history['current']}; {logs['top_error']}"
+            self.cl.record_artifact(task_id, self.id, "investigation_report", report)
             if self.crash_after_report:
                 raise HarnessCrashed(f"{self.id} stopped after storing its report")
         proposal = self._decide()
