@@ -221,8 +221,9 @@ class CoordinationLayer:
             result = self.deployment.get_operation(op["operation_id"])
             self.say(f"   state query {op['operation_id']}: {result}")
             if result is None:
-                # The service never received it, so sending it now can't duplicate anything.
-                self.say(f"   the service has no record of {op['operation_id']}, so it's sent again")
+                # The service has no record yet, but the request could still be in flight. Resending is
+                # safe because it carries the same operation ID, so the service won't run it twice.
+                self.say(f"   the service has no record of {op['operation_id']}, so it's resent with the same operation ID")
                 reply = self._send_rollback(task_id, op["operation_id"], json.loads(op["params"]))
                 if reply and reply["status"] in ("accepted", "existing") and self.state(task_id) == "outcome-unknown":
                     self._transition(task_id, "working", "the service accepted the rollback")
