@@ -1,4 +1,4 @@
-# Durable AI agents demo
+# Durable AI agents demo 
 
 A runnable companion to the Datadog blog post [Design durable AI agents that survive retries and failures](https://www.datadoghq.com/blog/). It reproduces the post's running example: an agent investigates a 5xx spike on checkout and rolls back a faulty deployment (task-417, operation rollback-781), while the demo injects the failures the post describes.
 
