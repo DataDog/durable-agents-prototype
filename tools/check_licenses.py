@@ -20,7 +20,9 @@ ALLOWED = {"MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "PSF-2.0"
            "BSD-3-Clause OR Apache-2.0", "Apache-2.0 OR BSD-3-Clause", "Apache-2.0 OR MIT", "MIT OR Apache-2.0"}
 IGNORED = {"pip", "setuptools", "wheel"}  # Packaging tools, not dependencies of the demo.
 # Packages whose metadata doesn't state an SPDX license. Each was checked against the project's LICENSE file.
-KNOWN = {"ddtrace": ("BSD-3-Clause OR Apache-2.0", "Datadog, Inc.")}
+KNOWN = {"ddtrace": ("BSD-3-Clause OR Apache-2.0", "Datadog, Inc."),
+         # Stub package required by ddtrace and published from the dd-trace-py repository. It ships no license file.
+         "ddtrace-internal": ("BSD-3-Clause OR Apache-2.0", "Datadog, Inc.")}
 
 CLASSIFIER_SPDX = {
     "License :: OSI Approved :: MIT License": "MIT",
