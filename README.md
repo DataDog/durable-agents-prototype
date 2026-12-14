@@ -1,6 +1,6 @@
 # Durable AI agents demo
 
-A runnable companion to the Datadog blog post [Design durable AI agents that survive retries and failures](https://www.datadoghq.com/blog/). It reproduces the post's running example: an agent investigates a 5xx spike on checkout and rolls back a faulty deployment (task-417, operation rollback-781), while the demo injects the failures the post describes.
+A runnable companion to the Datadog blog post [Design durable AI agents that survive retries and failures](https://www.datadoghq.com/blog/durable-ai-agents/). It reproduces the post's running example: an agent investigates a 5xx spike on checkout and rolls back a faulty deployment (task-417, operation rollback-781), while the demo injects the failures the post describes.
 
 Every scenario ends by checking the deployment service's **effect ledger**, its record of the rollbacks it actually performed. A passing scenario means the rollback ran exactly once, even though something failed along the way.
 
