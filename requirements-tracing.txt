@@ -1,1 +1,1 @@
-ddtrace==2.21.4
+ddtrace==4.17.3
